@@ -1,238 +1,154 @@
-# 🧠 Faculty Management API
+# 📘 Faculty & Device Management API Documentation
 
-A Node.js + Express RESTful API for managing faculty registrations, logins, availability tracking, and IoT-based device assignments using MAC addresses. This system is built with MongoDB and includes token-based registration and role-based access (admin/faculty).
-
----
-
-## 🛠 Technologies Used
-
-- **Node.js / Express**
-- **MongoDB / Mongoose**
-- **Zod** (for validation)
-- **bcryptjs** (for password hashing)
-- **dotenv**
-- **cors**
-- **uuid**
-- **nodemailer** (for sending tokens via email)
+This API powers a faculty registration and device management system, including admin token-based registration, device assignments, availability tracking, and authentication.
 
 ---
 
-## 🚀 Getting Started
+## 🔐 Authentication
 
-1. **Install Dependencies**
-   ```bash
-   npm install
-````
-
-2. **Create `.env` File**
-
-   ```env
-   MONGO_URI=mongodb+srv://...
-   EMAIL_USER=your_email@example.com
-   EMAIL_PASS=your_password_or_app_password
-   PORT=5000
-   ```
-
-3. **Start Server**
-
-   ```bash
-   npm run dev
-   ```
+* No token authentication implemented yet.
+* Basic `email + password` for login.
 
 ---
 
-## 📚 API Documentation
+## 🧑‍🏫 Faculty Routes
 
-### 🔐 Auth Routes
+### POST `/api/admin/add-faculty`
 
-#### ➤ `POST /api/register`
+Initiate registration by generating a token.
 
-Register a new faculty (only valid if added by admin beforehand).
+* **Body:** `{ email, facultyId }`
+* **Response:** `{ message, token }`
 
-**Body:**
+### POST `/api/register`
 
-```json
+Complete faculty registration using token.
+
+* **Body:** `{ email, password, token }`
+
+### POST `/api/faculty/addDetails`
+
+Submit additional faculty details.
+
+* **Body:** `{ email, facultyName, mobileNumber, cabinLocation, facultyId, mac }`
+
+### GET `/api/faculty/getAllFaculty`
+
+Fetch all faculty members.
+
+### POST `/api/faculty/updateAvailability`
+
+Update a faculty's availability.
+
+* **Body:** `{ macid, status }`
+
+### POST `/api/faculty/checkAvailability`
+
+Check if a faculty is available by MAC address.
+
+* **Body:** `{ macid }`
+
+### POST `/api/login`
+
+Authenticate a faculty.
+
+* **Body:** `{ email, password }`
+
+---
+
+## 💻 Device Routes
+
+### POST `/api/devices/addDevice`
+
+Add a new device.
+
+* **Body:** `{ name, mac (optional) }`
+
+### PUT `/api/devices/:deviceid`
+
+Update a device's name or MAC.
+
+* **Body:** `{ deviceName, mac }`
+
+### GET `/api/devices/:id`
+
+Get a device by ID.
+
+### GET `/api/devices`
+
+List all devices with optional linked faculty info.
+
+### DELETE `/api/devices/:deviceid`
+
+Delete a device permanently.
+
+### DELETE `/api/devices/removeMac/:deviceId`
+
+Unassign the MAC address from a device.
+
+---
+
+## 📦 Models Summary
+
+### Faculty
+
+```ts
 {
-  "email": "example@college.edu",
-  "password": "securePassword",
-  "token": "tokenSentInEmail"
+  facultyName, mobileNumber, email*, cabinLocation,
+  facultyId*, mac, password*, availability, role ("faculty" | "admin")
 }
 ```
 
-#### ➤ `POST /api/login`
+### Device
 
-Faculty login.
-
-**Body:**
-
-```json
+```ts
 {
-  "email": "example@college.edu",
-  "password": "securePassword"
+  name*, mac
+}
+```
+
+### PendingRegistration
+
+```ts
+{
+  facultyId, email, token, status (default: "pending")
 }
 ```
 
 ---
 
-### 🧑‍💼 Admin Routes
+## ✅ Status Codes
 
-#### ➤ `POST /api/admin/add-faculty`
-
-Creates a pending registration and sends token to faculty via email.
-
-**Body:**
-
-```json
-{
-  "facultyId": "FAC123",
-  "email": "example@college.edu"
-}
-```
+* `200 OK` – Successful operations
+* `201 Created` – New resources created
+* `400 Bad Request` – Missing/invalid data
+* `401 Unauthorized` – Invalid credentials
+* `404 Not Found` – Resource not found
+* `409 Conflict` – Duplicate resource
+* `500 Server Error` – Internal issues
 
 ---
 
-### 🧑‍🏫 Faculty Routes
+## 🧪 Testing & Dev Notes
 
-#### ➤ `POST /api/faculty/addDetails`
+* Use [Postman](https://www.postman.com/) or `curl` for testing.
+* `.env` must include:
 
-Updates faculty profile (name, mobile, cabin, etc.).
-
-**Body:**
-
-```json
-{
-  "email": "example@college.edu",
-  "facultyName": "Dr. A. Sharma",
-  "mobileNumber": "9876543210",
-  "cabinLocation": "B2-304"
-}
-```
-
-#### ➤ `POST /api/faculty/checkAvailability`
-
-Checks if a faculty (by MAC ID) is currently available.
-
-**Body:**
-
-```json
-{
-  "macid": "AA:BB:CC:DD:EE:FF"
-}
-```
-
-#### ➤ `POST /api/faculty/updateAvailability`
-
-Updates faculty presence status.
-
-**Body:**
-
-```json
-{
-  "macid": "AA:BB:CC:DD:EE:FF",
-  "status": true
-}
-```
-
-#### ➤ `GET /api/faculty/getAllFaculty`
-
-Fetch all faculty records.
+  ```env
+  EMAIL_USER=your_email@gmail.com
+  EMAIL_PASS=your_app_password
+  EMAIL_FROM=App Name <your_email@gmail.com>
+  ```
+* MongoDB must be running.
 
 ---
 
-### 📟 Device Routes
+## 🏁 Server Start
 
-#### ➤ `POST /api/devices/addDevice`
-
-Add a new device (by name).
-
-**Body:**
-
-```json
-{
-  "name": "Sensor-1"
-}
+```bash
+npm run dev
+# or
+node index.js
 ```
 
-#### ➤ `POST /api/devices/addMac`
-
-Assign MAC ID to a registered device.
-
-**Body:**
-
-```json
-{
-  "name": "Sensor-1",
-  "macid": "AA:BB:CC:DD:EE:FF"
-}
-```
-
-#### ➤ `POST /api/devices/removeMac`
-
-Unassign MAC ID from a device.
-
-**Body:**
-
-```json
-{
-  "name": "Sensor-1"
-}
-```
-
-#### ➤ `GET /api/devices`
-
-Get all devices that have a MAC ID assigned.
-
----
-
-## 🗃️ Folder Structure
-
-```
-📁lib/
-    └── mongodb.js
-    └── util.js
-📁models/
-    └── Faculty.js
-    └── Device.js
-    └── PendingRegistration.js
-📁validator/
-    └── loginSchema.js
-    └── registerSchema.js
-index.js
-```
-
----
-
-## 📬 Email Integration
-
-Token emails are sent using `nodemailer`. Ensure your `.env` includes proper SMTP credentials.
-
----
-
-## 📒 Notes
-
-* Passwords are hashed with `bcryptjs`.
-* Faculty registration tokens expire in **24 hours**.
-* Use Zod for request body validation.
-* JWT is not used yet — ideal for production authentication.
-
----
-
-## 🔐 Roles
-
-* `faculty`: Can log in, update availability and personal info.
-* `admin`: Can create pending faculty registration.
-
----
-
-## ✅ To-Do
-
-* [ ] Add JWT session support.
-* [ ] Rate limiting & validation middleware.
-* [ ] Swagger API docs.
-* [ ] Admin dashboard.
-
----
-
-## 👨‍💻 Author
-
-Made by **\Jainil Prajapati \Jatin Prajapati**
+Server runs at: `http://localhost:5000`
